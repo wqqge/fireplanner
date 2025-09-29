@@ -23,6 +23,18 @@ input, button, select, textarea {
   border: 1px solid #555;
   border-radius: 5px;
   font-size: 14px;
+  outline: none;
+}
+
+input:focus, textarea:focus, select:focus {
+  background: #333;
+  border-color: #4caf50;
+  box-shadow: 0 0 5px rgba(76, 175, 80, 0.3);
+}
+
+input[type="text"], input[type="number"], textarea {
+  width: 200px;
+  max-width: 100%;
 }
 button {
   cursor: pointer;
@@ -590,43 +602,87 @@ function updateDatabaseList() {
 
 function selectFromDatabase() {
   const select = document.getElementById('effectDatabase');
-  const index = select.value;
+  const index = parseInt(select.value);
   
-  if (index !== '' && index >= 0 && index < effectDatabase.length) {
+  console.log('🔍 Datenbank-Auswahl:', {
+    selectedValue: select.value,
+    parsedIndex: index,
+    databaseLength: effectDatabase.length,
+    isValidIndex: index >= 0 && index < effectDatabase.length
+  });
+  
+  if (select.value !== '' && index >= 0 && index < effectDatabase.length) {
     const effect = effectDatabase[index];
     
-    // Debug-Info
-    console.log('Loading effect from database:', effect);
+    console.log('📋 Lade Effekt aus Datenbank:', effect);
     
-    // Felder füllen
-    document.getElementById('name').value = effect.name || '';
-    document.getElementById('effectType').value = effect.effectType || effect.type || 'rocket';
-    document.getElementById('plannedDuration').value = effect.duration || effect.plannedDuration || '';
-    document.getElementById('price').value = effect.price || '';
-    document.getElementById('barcode').value = effect.barcode || '';
+    // Felder füllen mit Validierung
+    const nameField = document.getElementById('name');
+    const typeField = document.getElementById('effectType');
+    const durationField = document.getElementById('plannedDuration');
+    const priceField = document.getElementById('price');
+    const barcodeField = document.getElementById('barcode');
+    
+    if (nameField) nameField.value = effect.name || '';
+    if (typeField) typeField.value = effect.effectType || effect.type || 'rocket';
+    if (durationField) durationField.value = effect.duration || effect.plannedDuration || '';
+    if (priceField) priceField.value = effect.price || '';
+    if (barcodeField) barcodeField.value = effect.barcode || '';
     
     // Load image if available
     if (effect.image) {
       currentEffectImage = effect.image;
-      document.getElementById('imagePreview').innerHTML = `<img src="${currentEffectImage}" class="image-preview" alt="Effekt Bild">`;
+      const previewDiv = document.getElementById('imagePreview');
+      if (previewDiv) {
+        previewDiv.innerHTML = `<img src="${currentEffectImage}" class="image-preview" alt="Effekt Bild">`;
+      }
     } else {
       clearImage();
     }
     
-    // Feedback für Benutzer
-    const imageText = effect.image ? ' (mit Bild)' : '';
-    console.log(`✅ Effekt "${effect.name}"${imageText} aus Datenbank geladen!`);
+    // Visuelles Feedback - grünes Aufleuchten
+    if (nameField) {
+      nameField.style.background = '#2d5a2d';
+      nameField.style.borderColor = '#4caf50';
+      nameField.style.boxShadow = '0 0 10px rgba(76, 175, 80, 0.5)';
+      
+      setTimeout(() => {
+        nameField.style.background = '#222';
+        nameField.style.borderColor = '#555';
+        nameField.style.boxShadow = 'none';
+      }, 2000);
+    }
     
-    // Visuelles Feedback
-    const nameField = document.getElementById('name');
-    nameField.style.background = '#2d5a2d';
+    // Success message
+    const imageText = effect.image ? ' (mit Bild 📸)' : '';
+    const priceText = effect.price ? ` - ${effect.price}€` : '';
+    
+    console.log(`✅ Effekt "${effect.name}"${imageText}${priceText} erfolgreich geladen!`);
+    
+    // Show temporary success message
+    const tempMsg = document.createElement('div');
+    tempMsg.style.cssText = `
+      position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+      background: #4caf50; color: white; padding: 10px 20px;
+      border-radius: 5px; z-index: 1000; font-weight: bold;
+    `;
+    tempMsg.textContent = `✅ "${effect.name}" aus Datenbank geladen!`;
+    document.body.appendChild(tempMsg);
+    
     setTimeout(() => {
-      nameField.style.background = '#222';
-    }, 1000);
+      if (tempMsg.parentNode) tempMsg.parentNode.removeChild(tempMsg);
+    }, 3000);
     
   } else {
-    console.error('Ungültiger Datenbank-Index:', index);
-    alert('Fehler beim Laden des Effekts aus der Datenbank!');
+    console.error('❌ Ungültiger Datenbank-Index:', {
+      value: select.value,
+      index: index,
+      databaseLength: effectDatabase.length
+    });
+    
+    if (select.value !== '') {
+      alert(`❌ Fehler beim Laden des Effekts!\nIndex: ${index}\nDatenbank-Größe: ${effectDatabase.length}`);
+    }
   }
 }
 
@@ -1534,5 +1590,5 @@ window.addEventListener('load', function() {
 });
 </script>
 
-<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'986a393826065d75',t:'MTc1OTEzNTcyNy4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'986a4098c109373b',t:'MTc1OTEzNjAyOS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
