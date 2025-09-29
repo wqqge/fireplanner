@@ -602,32 +602,79 @@ function updateDatabaseList() {
 
 function selectFromDatabase() {
   const select = document.getElementById('effectDatabase');
-  const index = parseInt(select.value);
+  const selectedValue = select.value;
   
-  console.log('🔍 Datenbank-Auswahl:', {
-    selectedValue: select.value,
-    parsedIndex: index,
+  console.log('🔍 Datenbank-Auswahl gestartet:', {
+    selectedValue: selectedValue,
     databaseLength: effectDatabase.length,
-    isValidIndex: index >= 0 && index < effectDatabase.length
+    database: effectDatabase
   });
   
-  if (select.value !== '' && index >= 0 && index < effectDatabase.length) {
-    const effect = effectDatabase[index];
-    
-    console.log('📋 Lade Effekt aus Datenbank:', effect);
-    
+  // Prüfe ob ein Wert ausgewählt wurde
+  if (!selectedValue || selectedValue === '') {
+    console.log('ℹ️ Keine Auswahl getroffen');
+    return;
+  }
+  
+  const index = parseInt(selectedValue);
+  console.log('🔢 Index berechnet:', index);
+  
+  // Validiere Index
+  if (isNaN(index) || index < 0 || index >= effectDatabase.length) {
+    console.error('❌ Ungültiger Index:', {
+      originalValue: selectedValue,
+      parsedIndex: index,
+      isNaN: isNaN(index),
+      tooSmall: index < 0,
+      tooLarge: index >= effectDatabase.length,
+      databaseLength: effectDatabase.length
+    });
+    alert(`❌ Fehler: Ungültiger Index ${index} für Datenbank mit ${effectDatabase.length} Einträgen!`);
+    return;
+  }
+  
+  const effect = effectDatabase[index];
+  console.log('📋 Effekt gefunden:', effect);
+  
+  if (!effect) {
+    console.error('❌ Effekt nicht gefunden bei Index:', index);
+    alert('❌ Effekt nicht gefunden!');
+    return;
+  }
+  
+  try {
     // Felder füllen mit Validierung
-    const nameField = document.getElementById('name');
-    const typeField = document.getElementById('effectType');
-    const durationField = document.getElementById('plannedDuration');
-    const priceField = document.getElementById('price');
-    const barcodeField = document.getElementById('barcode');
+    const fields = {
+      name: document.getElementById('name'),
+      effectType: document.getElementById('effectType'),
+      plannedDuration: document.getElementById('plannedDuration'),
+      price: document.getElementById('price'),
+      barcode: document.getElementById('barcode')
+    };
     
-    if (nameField) nameField.value = effect.name || '';
-    if (typeField) typeField.value = effect.effectType || effect.type || 'rocket';
-    if (durationField) durationField.value = effect.duration || effect.plannedDuration || '';
-    if (priceField) priceField.value = effect.price || '';
-    if (barcodeField) barcodeField.value = effect.barcode || '';
+    // Prüfe ob alle Felder existieren
+    for (const [fieldName, field] of Object.entries(fields)) {
+      if (!field) {
+        console.error(`❌ Feld ${fieldName} nicht gefunden!`);
+        alert(`❌ Eingabefeld ${fieldName} nicht gefunden!`);
+        return;
+      }
+    }
+    
+    // Fülle die Felder
+    fields.name.value = effect.name || '';
+    fields.effectType.value = effect.effectType || effect.type || 'rocket';
+    fields.plannedDuration.value = effect.duration || effect.plannedDuration || '';
+    fields.price.value = effect.price || '';
+    fields.barcode.value = effect.barcode || '';
+    
+    console.log('✅ Felder gefüllt:', {
+      name: fields.name.value,
+      type: fields.effectType.value,
+      duration: fields.plannedDuration.value,
+      price: fields.price.value,
+      barcode: fields.barcode.value
+    });
     
     // Load image if available
     if (effect.image) {
@@ -635,26 +682,26 @@ function selectFromDatabase() {
       const previewDiv = document.getElementById('imagePreview');
       if (previewDiv) {
         previewDiv.innerHTML = `<img src="${currentEffectImage}" class="image-preview" alt="Effekt Bild">`;
+        console.log('📸 Bild geladen');
       }
     } else {
       clearImage();
+      console.log('🚫 Kein Bild vorhanden');
     }
     
     // Visuelles Feedback - grünes Aufleuchten
-    if (nameField) {
-      nameField.style.background = '#2d5a2d';
-      nameField.style.borderColor = '#4caf50';
-      nameField.style.boxShadow = '0 0 10px rgba(76, 175, 80, 0.5)';
-      
-      setTimeout(() => {
-        nameField.style.background = '#222';
-        nameField.style.borderColor = '#555';
-        nameField.style.boxShadow = 'none';
-      }, 2000);
-    }
+    fields.name.style.background = '#2d5a2d';
+    fields.name.style.borderColor = '#4caf50';
+    fields.name.style.boxShadow = '0 0 10px rgba(76, 175, 80, 0.5)';
+    
+    setTimeout(() => {
+      fields.name.style.background = '#222';
+      fields.name.style.borderColor = '#555';
+      fields.name.style.boxShadow = 'none';
+    }, 2000);
     
     // Success message
-    const imageText = effect.image ? ' (mit Bild 📸)' : '';
+    const imageText = effect.image ? ' 📸' : '';
     const priceText = effect.price ? ` - ${effect.price}€` : '';
     
     console.log(`✅ Effekt "${effect.name}"${imageText}${priceText} erfolgreich geladen!`);
@@ -663,26 +710,22 @@ function selectFromDatabase() {
     const tempMsg = document.createElement('div');
     tempMsg.style.cssText = `
       position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
-      background: #4caf50; color: white; padding: 10px 20px;
-      border-radius: 5px; z-index: 1000; font-weight: bold;
+      background: #4caf50; color: white; padding: 15px 25px;
+      border-radius: 8px; z-index: 1000; font-weight: bold;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
     `;
-    tempMsg.textContent = `✅ "${effect.name}" aus Datenbank geladen!`;
+    tempMsg.textContent = `✅ "${effect.name}" aus Datenbank geladen!${imageText}`;
     document.body.appendChild(tempMsg);
     
     setTimeout(() => {
-      if (tempMsg.parentNode) tempMsg.parentNode.removeChild(tempMsg);
+      if (tempMsg.parentNode) {
+        tempMsg.parentNode.removeChild(tempMsg);
+      }
     }, 3000);
     
-  } else {
-    console.error('❌ Ungültiger Datenbank-Index:', {
-      value: select.value,
-      index: index,
-      databaseLength: effectDatabase.length
-    });
-    
-    if (select.value !== '') {
-      alert(`❌ Fehler beim Laden des Effekts!\nIndex: ${index}\nDatenbank-Größe: ${effectDatabase.length}`);
-    }
+  } catch (error) {
+    console.error('❌ Fehler beim Laden des Effekts:', error);
+    alert('❌ Fehler beim Laden des Effekts: ' + error.message);
   }
 }
 
@@ -1590,5 +1633,6 @@ window.addEventListener('load', function() {
 });
 </script>
 
-<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'986a4098c109373b',t:'MTc1OTEzNjAyOS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'986a4ab6300ed2b7',t:'MTc1OTEzNjQ0NC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
+
